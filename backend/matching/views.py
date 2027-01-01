@@ -1,14 +1,16 @@
+from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import CandidateProfile
+from jobs.models import Job
 from jobs.serializers import JobSerializer
 from jobs.views import filtered_jobs
 
 from .models import SearchHistory
 from .serializers import MatchSerializer
-from .services import rank_jobs, semantic_search
+from .services import match_job, rank_jobs, semantic_search
 
 
 class RecommendationsView(APIView):
@@ -18,6 +20,15 @@ class RecommendationsView(APIView):
         profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
         rows = rank_jobs(profile)
         return Response({"results": MatchSerializer(rows, many=True).data})
+
+
+class JobMatchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, is_active=True)
+        profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
+        return Response(MatchSerializer(match_job(profile, job)).data)
 
 
 class SearchView(APIView):

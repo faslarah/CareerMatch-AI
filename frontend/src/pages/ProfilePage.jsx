@@ -1,8 +1,10 @@
 import { Check, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 
 export default function ProfilePage() {
+  const { onProfileUpdate } = useOutletContext();
   const [profile, setProfile] = useState(null);
   const [newSkill, setNewSkill] = useState("");
   const [notice, setNotice] = useState("");
@@ -17,7 +19,7 @@ export default function ProfilePage() {
   };
   const save = async (e) => {
     e.preventDefault(); setSaving(true); setError(""); setNotice("");
-    try { const { data } = await api.patch("/accounts/profile/", profile); setProfile(data); setNotice("Your profile has been updated."); }
+    try { const { data } = await api.patch("/accounts/profile/", profile); setProfile(data); onProfileUpdate(data); setNotice("Your profile has been updated."); }
     catch (e) { setError(getErrorMessage(e)); }
     finally { setSaving(false); }
   };

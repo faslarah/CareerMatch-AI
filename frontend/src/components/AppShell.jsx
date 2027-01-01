@@ -10,7 +10,7 @@ const links = [
   { to: "/profile", label: "Profile", icon: Settings },
 ];
 
-export default function AppShell({ user, onLogout }) {
+export default function AppShell({ user, onLogout, onProfileUpdate }) {
   const navigate = useNavigate();
   return (
     <div className="app-shell">
@@ -25,9 +25,6 @@ export default function AppShell({ user, onLogout }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-            <Settings size={18} strokeWidth={1.8} /><span>Profile settings</span>
-          </NavLink>
           <div className="user-mini">
             <div className="avatar">{(user?.first_name || user?.username || "U").slice(0, 1).toUpperCase()}</div>
             <div className="user-mini-copy"><strong>{user?.first_name || user?.username || "Candidate"}</strong><span>Candidate account</span></div>
@@ -40,7 +37,7 @@ export default function AppShell({ user, onLogout }) {
           <div className="breadcrumb">Career workspace <ChevronDown size={14} /></div>
           <div className="topbar-user"><span>{user?.email || user?.username}</span><div className="avatar small">{(user?.first_name || user?.username || "U").slice(0, 1).toUpperCase()}</div><button className="icon-button mobile-logout" title="Sign out" onClick={onLogout}><LogOut size={16} /></button></div>
         </header>
-        <div className="page-content"><Outlet /></div>
+        <div className="page-content"><Outlet context={{ onProfileUpdate }} /></div>
       </main>
     </div>
   );

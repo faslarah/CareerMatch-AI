@@ -18,7 +18,9 @@ class ResumeListCreateView(generics.ListAPIView):
     def post(self, request):
         serializer = ResumeUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        resume = save_analysis(request.user, serializer.validated_data["file"])
+        # merge=false in query param means replace instead of append
+        merge = request.query_params.get("merge", "true").lower() != "false"
+        resume = save_analysis(request.user, serializer.validated_data["file"], merge=merge)
         return Response(ResumeSerializer(resume).data, status=status.HTTP_201_CREATED)
 
 
@@ -28,3 +30,7 @@ class ResumeDetailView(generics.RetrieveDestroyAPIView):
 
     def get_queryset(self):
         return Resume.objects.filter(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        instance.file.delete(save=False)
+        instance.delete()

@@ -139,6 +139,28 @@ def _fallback(message, user):
     }
 
 
+def _merge_tool_result(previous, result):
+    if previous is None:
+        return result
+    if isinstance(previous, dict) and isinstance(result, dict):
+        if "error" in previous and "error" not in result:
+            merged = dict(result)
+            merged["additional_results"] = [previous, *result.get("additional_results", [])]
+            return merged
+
+        merged = dict(previous)
+        for key in ("jobs", "recommendations"):
+            if isinstance(previous.get(key), list) and isinstance(result.get(key), list):
+                merged[key] = previous[key] + result[key]
+                return merged
+
+        additional = list(merged.get("additional_results", []))
+        additional.append(result)
+        merged["additional_results"] = additional
+        return merged
+    return {"results": [previous, result]}
+
+
 def answer(message, conversation, user):
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
@@ -179,9 +201,16 @@ def answer(message, conversation, user):
             if not reply.tool_calls:
                 return {"text": reply.content or "I couldn't form a response. Please try asking another way.", "data": data}
             for call in reply.tool_calls:
-                arguments = json.loads(call.function.arguments or "{}")
-                result = run_tool(call.function.name, arguments, user)
-                data[call.function.name] = result
+                try:
+                    arguments = json.loads(call.function.arguments or "{}")
+                except (json.JSONDecodeError, TypeError):
+                    arguments = None
+                if not isinstance(arguments, dict):
+                    logger.warning("Invalid arguments returned for assistant tool %s", call.function.name)
+                    result = {"error": "The assistant returned invalid arguments for this tool."}
+                else:
+                    result = run_tool(call.function.name, arguments, user)
+                data[call.function.name] = _merge_tool_result(data.get(call.function.name), result)
                 messages.append(
                     {
                         "role": "tool",

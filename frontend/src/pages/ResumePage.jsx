@@ -1,8 +1,10 @@
 import { CheckCircle2, FileText, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import api, { getErrorMessage } from "../services/api";
 
 export default function ResumePage() {
+  const { onProfileUpdate } = useOutletContext();
   const inputRef = useRef(null);
   const [resume, setResume] = useState(null);
   const [resumes, setResumes] = useState([]);
@@ -11,10 +13,12 @@ export default function ResumePage() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState("");
   const refresh = async () => {
     const [r, p] = await Promise.all([api.get("/resumes/"), api.get("/accounts/profile/")]);
     setResumes(r.data.results || r.data); setProfile(p.data);
+    onProfileUpdate(p.data);
   };
   useEffect(() => { refresh().catch((e) => setError(getErrorMessage(e))); }, []);
   const upload = async (selected = file) => {
@@ -34,9 +38,22 @@ export default function ResumePage() {
   };
   const saveSkills = async () => {
     setSaving(true); setError("");
-    try { await api.patch("/accounts/profile/", { skills: profile.skills }); setProfile({ ...profile }); }
+    try {
+      const { data } = await api.patch("/accounts/profile/", { skills: profile.skills });
+      setProfile(data);
+      onProfileUpdate(data);
+    }
     catch (e) { setError(getErrorMessage(e)); }
     finally { setSaving(false); }
+  };
+  const deleteResume = async (id) => {
+    setDeleting(id); setError("");
+    try {
+      await api.delete(`/resumes/${id}/`);
+      setResumes((current) => current.filter((item) => item.id !== id));
+      if (resume?.id === id) setResume(null);
+    } catch (e) { setError(getErrorMessage(e)); }
+    finally { setDeleting(null); }
   };
   const removeSkill = (skill) => setProfile({ ...profile, skills: profile.skills.filter((item) => item !== skill) });
   const addSkill = (event) => {
@@ -60,6 +77,6 @@ export default function ResumePage() {
     <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">YOUR CAREER PROFILE</p><h2>Review your skills</h2></div>{profile && <button className="button outline" disabled={saving} onClick={saveSkills}>{saving ? "Saving..." : "Save changes"}</button>}</div>
       {!profile ? <div className="loading-state">Loading profile…</div> : <div className="skills-editor"><p className="muted">Remove skills that aren't relevant, or add your own. Only include skills you can stand behind.</p><div className="tag-list">{profile.skills.map((skill) => <span className="skill-tag editable" key={skill}>{skill}<button aria-label={`Remove ${skill}`} onClick={() => removeSkill(skill)}><X size={13} /></button></span>)}</div><input className="add-skill-input" onKeyDown={addSkill} placeholder="Type a skill and press Enter" /></div>}
     </section>
-    {resumes.length > 0 && <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">UPLOAD HISTORY</p><h2>Your resumes</h2></div></div><div className="resume-history">{resumes.map((item) => <div key={item.id} className="resume-history-item"><FileText size={18} /><div><strong>{item.original_name}</strong><small>{new Date(item.created_at).toLocaleDateString()} · {item.extracted_skills.length} skills identified</small></div><span className="history-status">{item.status}</span></div>)}</div></section>}
+    {resumes.length > 0 && <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">UPLOAD HISTORY</p><h2>Your resumes</h2></div></div><div className="resume-history">{resumes.map((item) => <div key={item.id} className="resume-history-item"><FileText size={18} /><div><strong>{item.original_name}</strong><small>{new Date(item.created_at).toLocaleDateString()} · {item.extracted_skills.length} skills identified</small></div><span className="history-status">{item.status}</span><button className="icon-button" title="Delete resume" aria-label={`Delete ${item.original_name}`} disabled={deleting === item.id} onClick={() => deleteResume(item.id)}><Trash2 size={16} /></button></div>)}</div></section>}
   </div>;
 }

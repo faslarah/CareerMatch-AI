@@ -18,46 +18,57 @@ export function JobSearchPage() {
   const pageSize = 12;
   const search = async (event) => {
     event?.preventDefault();
-    if (!query.trim()) return;
+    const term = query.trim();
     setSearchParams({
-      q: query.trim(),
-      ...(location && { location }),
+      ...(term && { q: term }),
+      ...(location.trim() && { location: location.trim() }),
       ...(experienceLevel && { experience_level: experienceLevel }),
       ...(employmentType && { employment_type: employmentType }),
       page: "1",
     });
   };
   useEffect(() => {
+    let active = true;
     const term = searchParams.get("q");
     const place = searchParams.get("location") || "";
     const level = searchParams.get("experience_level") || "";
     const type = searchParams.get("employment_type") || "";
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    setLocation(place);
-    setExperienceLevel(level);
-    setEmploymentType(type);
-    if (!term) {
-      setSearched(false);
-      setQuery("");
-      setError("");
-      api.get("/jobs/").then(({ data }) => { setResults(data.results || data); setCount(data.count ?? data.length ?? 0); }).catch((e) => setError(getErrorMessage(e)));
-      return;
-    }
-    setQuery(term);
-    setSearched(true);
-    setLoading(true);
-    setError("");
-    api.get("/matching/search/", { params: {
-      q: term,
-      page,
-      page_size: pageSize,
+    const filters = {
       ...(place && { location: place }),
       ...(level && { experience_level: level }),
       ...(type && { employment_type: type }),
-    } })
-      .then(({ data }) => { setResults(data.results || []); setCount(data.count || 0); })
-      .catch((e) => setError(getErrorMessage(e)))
-      .finally(() => setLoading(false));
+    };
+    setLocation(place);
+    setExperienceLevel(level);
+    setEmploymentType(type);
+    setLoading(true);
+    setError("");
+    if (!term) {
+      setSearched(false);
+      setQuery("");
+      api.get("/jobs/", { params: filters })
+        .then(({ data }) => {
+          if (!active) return;
+          const rows = data.results || data;
+          setResults(rows);
+          setCount(data.count ?? rows.length);
+        })
+        .catch((e) => active && setError(getErrorMessage(e)))
+        .finally(() => active && setLoading(false));
+    } else {
+      setQuery(term);
+      setSearched(true);
+      api.get("/matching/search/", { params: { q: term, page, page_size: pageSize, ...filters } })
+        .then(({ data }) => {
+          if (!active) return;
+          setResults(data.results || []);
+          setCount(data.count || 0);
+        })
+        .catch((e) => active && setError(getErrorMessage(e)))
+        .finally(() => active && setLoading(false));
+    }
+    return () => { active = false; };
   }, [searchParams]);
   return (
     <div className="page-stack">
@@ -95,12 +106,12 @@ export function JobDetailPage() {
   const [matchError, setMatchError] = useState("");
   useEffect(() => {
     setJob(null); setMatch(null); setError(""); setMatchError("");
-    Promise.allSettled([api.get(`/jobs/${id}/`), api.get("/matching/recommendations/")])
+    Promise.allSettled([api.get(`/jobs/${id}/`), api.get(`/matching/jobs/${id}/match/`)])
       .then(([detail, recs]) => {
         if (detail.status === "rejected") setError(getErrorMessage(detail.reason));
         else setJob(detail.value.data);
         if (recs.status === "rejected") setMatchError(getErrorMessage(recs.reason));
-        else setMatch(recs.value.data.results.find((item) => item.job.id === Number(id)));
+        else setMatch(recs.value.data);
       });
   }, [id]);
   if (error) return <div className="page-stack"><Link className="back-link" to="/search"><ArrowLeft size={16} /> Back to jobs</Link><div className="alert error">{error}</div></div>;

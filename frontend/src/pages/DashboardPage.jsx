@@ -17,7 +17,7 @@ export default function DashboardPage() {
       .then(([p, r, j, s]) => {
         if (!active) return;
         setProfile(p.data);
-        setMatches(r.data.results.slice(0, 3));
+        setMatches(r.data.results || []);
         setJobs(j.data.count ?? j.data.length ?? 0);
         setRecentSearches(s.data);
       })
@@ -37,7 +37,7 @@ export default function DashboardPage() {
         <div className="stat-card"><span className="stat-icon peach"><FileText size={18} /></span><div><span>Career matches</span><strong>{loading ? "—" : matches.length}</strong></div><span className="stat-trend">Top recommendations</span></div>
       </div>
       <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">CURATED FOR YOU</p><h2>Your recommended roles</h2></div><Link className="inline-link" to="/recommendations">See all <ArrowUpRight size={16} /></Link></div>
-        {loading ? <div className="loading-state">Finding roles that fit your profile…</div> : matches.length ? <div className="job-list">{matches.map((item) => <JobCard key={item.job.id} item={item} />)}</div> : <div className="empty-state"><BriefcaseBusiness size={23} /><h3>Your next match is waiting</h3><p>Add skills to your profile or try a natural language search.</p><Link className="button outline" to="/search">Search jobs <ArrowRight size={16} /></Link></div>}
+        {loading ? <div className="loading-state">Finding roles that fit your profile…</div> : matches.length ? <div className="job-list">{matches.slice(0, 3).map((item) => <JobCard key={item.job.id} item={item} />)}</div> : <div className="empty-state"><BriefcaseBusiness size={23} /><h3>Your next match is waiting</h3><p>Add skills to your profile or try a natural language search.</p><Link className="button outline" to="/search">Search jobs <ArrowRight size={16} /></Link></div>}
       </section>
       {profile?.skills?.length > 0 && <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">YOUR EXPERIENCE</p><h2>Skills in your profile</h2></div><Link className="inline-link" to="/profile">Edit profile <ArrowUpRight size={16} /></Link></div><div className="tag-list">{profile.skills.map((skill) => <span className="skill-tag" key={skill}>{skill}</span>)}</div></section>}
       {recentSearches.length > 0 && <section className="section-block"><div className="section-title-row"><div><p className="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Recent searches</h2></div></div><div className="recent-search-list">{recentSearches.map((item) => <Link key={item.id} className="recent-search" to={`/search?q=${encodeURIComponent(item.query)}`}><Search size={15} /><span>{item.query}</span><ArrowUpRight size={14} /></Link>)}</div></section>}

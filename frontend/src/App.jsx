@@ -33,7 +33,7 @@ export default function App() {
     <Route path="/" element={<LandingPage user={user} />} />
     <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage onLogin={loadUser} />} />
     <Route path="/register" element={user ? <Navigate to="/dashboard" replace /> : <RegisterPage onLogin={loadUser} />} />
-    <Route element={user ? <AppShell user={user} onLogout={logout} /> : <Navigate to="/login" replace />}>
+    <Route element={user ? <AppShell user={user} onLogout={logout} onProfileUpdate={setUser} /> : <Navigate to="/login" replace />}>
       <Route path="dashboard" element={<DashboardPage />} />
       <Route path="search" element={<JobSearchPage />} />
       <Route path="recommendations" element={<RecommendationsPage />} />

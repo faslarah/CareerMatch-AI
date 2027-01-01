@@ -1,11 +1,12 @@
+from django.db import models
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Job
+from .models import Job, SavedJob
 from .serializers import JobCreateSerializer, JobSerializer
 
 
@@ -98,3 +99,39 @@ class JobPublicDetailView(APIView):
 
     def get(self, request, pk):
         return Response(JobSerializer(get_object_or_404(Job, pk=pk, is_active=True)).data)
+
+
+# ── Saved Jobs ─────────────────────────────────────────────────────────────────
+
+class SavedJobListView(APIView):
+    """GET /api/jobs/saved/ — list all saved jobs for the authenticated user."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        saved = SavedJob.objects.filter(user=request.user).select_related("job")
+        jobs = [item.job for item in saved]
+        return Response({"results": JobSerializer(jobs, many=True).data})
+
+
+class SavedJobToggleView(APIView):
+    """
+    POST   /api/jobs/<pk>/save/  — save a job
+    DELETE /api/jobs/<pk>/save/  — unsave a job
+    GET    /api/jobs/<pk>/save/  — check if job is saved
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, is_active=True)
+        saved = SavedJob.objects.filter(user=request.user, job=job).exists()
+        return Response({"saved": saved})
+
+    def post(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, is_active=True)
+        _, created = SavedJob.objects.get_or_create(user=request.user, job=job)
+        return Response({"saved": True, "created": created}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def delete(self, request, pk):
+        job = get_object_or_404(Job, pk=pk, is_active=True)
+        SavedJob.objects.filter(user=request.user, job=job).delete()
+        return Response({"saved": False})

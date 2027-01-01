@@ -1,5 +1,7 @@
 import axios from "axios";
 
+let refreshRequest;
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
 });
@@ -15,15 +17,21 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const refresh = localStorage.getItem("refreshToken");
-    if (error.response?.status === 401 && refresh && !original?._retried) {
+    if (error.response?.status === 401 && refresh && original && !original._retried) {
       original._retried = true;
       try {
-        const { data } = await axios.post(
-          `${api.defaults.baseURL}/auth/token/refresh/`,
-          { refresh },
-        );
-        localStorage.setItem("accessToken", data.access);
-        original.headers.Authorization = `Bearer ${data.access}`;
+        if (!refreshRequest) {
+          refreshRequest = axios.post(
+            `${api.defaults.baseURL}/auth/token/refresh/`,
+            { refresh },
+          ).then(({ data }) => {
+            localStorage.setItem("accessToken", data.access);
+            return data.access;
+          }).finally(() => { refreshRequest = null; });
+        }
+        const access = await refreshRequest;
+        original.headers = original.headers || {};
+        original.headers.Authorization = `Bearer ${access}`;
         return api(original);
       } catch {
         localStorage.removeItem("accessToken");

@@ -19,7 +19,7 @@ export default function LandingPage({ user }) {
             <div className="hero-proof"><div className="proof-avatars"><span>A</span><span>M</span><span>J</span></div><span>Built around your strengths, not just keywords</span></div>
           </div>
           <div className="hero-visual">
-            <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
+                <Link className="preview-cta" to={user ? "/recommendations" : "/login"}>Explore recommendations <ArrowRight size={14} /></Link>
             <div className="floating-label label-top"><span className="mini-icon lavender"><Sparkles size={16} /></span><span><b>Profile insights</b><small>Your skills, understood</small></span></div>
             <div className="match-preview">
               <div className="preview-heading"><span className="preview-icon"><Target size={19} /></span><span>YOUR CAREER FIT<small>3 roles worth exploring</small></span><span className="preview-dots">•••</span></div>

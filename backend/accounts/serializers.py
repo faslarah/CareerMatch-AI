@@ -28,14 +28,16 @@ class ProfileSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source="user.email", read_only=True)
     first_name = serializers.CharField(source="user.first_name", required=False)
     last_name = serializers.CharField(source="user.last_name", required=False)
+    is_staff = serializers.BooleanField(source="user.is_staff", read_only=True)
 
     class Meta:
         model = CandidateProfile
         fields = (
-            "username", "email", "first_name", "last_name", "headline", "location",
-            "bio", "skills", "technologies", "education", "experience", "updated_at",
+            "username", "email", "first_name", "last_name", "is_staff",
+            "headline", "location", "bio", "skills", "technologies",
+            "education", "experience", "updated_at",
         )
-        read_only_fields = ("updated_at",)
+        read_only_fields = ("updated_at", "is_staff")
 
     def validate_skills(self, value):
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):

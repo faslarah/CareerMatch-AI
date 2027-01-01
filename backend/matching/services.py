@@ -88,6 +88,34 @@ def cosine_similarity(left, right):
     return dot / (left_norm * right_norm) if left_norm and right_norm else 0.0
 
 
+def match_job(profile, job):
+    query_text = profile_text(profile)
+    if query_text.strip():
+        vector, mode = embed_text_with_mode(query_text)
+        similarity = cosine_similarity(vector, job.embedding) if job.embedding is not None else 0.0
+    else:
+        mode = "lexical-fallback"
+        similarity = 0.0
+
+    candidate_skills = {skill.casefold() for skill in profile.skills}
+    matched = sorted(skill for skill in job.required_skills if skill.casefold() in candidate_skills)
+    missing = sorted(skill for skill in job.required_skills if skill.casefold() not in candidate_skills)
+    skill_score = len(matched) / len(job.required_skills) if job.required_skills else 0.0
+    score = max(0.0, min(100.0, round((similarity * 0.65 + skill_score * 0.35) * 100)))
+    return {
+        "job": job,
+        "score": score,
+        "semantic_similarity": round(similarity, 4),
+        "matched_skills": matched,
+        "missing_skills": missing,
+        "explanation": (
+            f"Your profile aligns with this role and matches {len(matched)} of "
+            f"{len(job.required_skills)} listed skills. This score is a relevance estimate, not a hiring probability."
+        ),
+        "search_mode": mode,
+    }
+
+
 def semantic_search(query, filters=None, limit=30, offset=0):
     from jobs.models import Job
     from jobs.views import filtered_jobs

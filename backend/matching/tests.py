@@ -32,3 +32,38 @@ class SearchHistoryTests(APITestCase):
         recent = self.client.get("/api/matching/recent-searches/")
         self.assertEqual(recent.status_code, 200)
         self.assertEqual(recent.data[0]["query"], "Python Django")
+
+
+class JobMatchTests(APITestCase):
+    def test_job_match_is_available_independently_of_recommendation_limit(self):
+        from django.contrib.auth import get_user_model
+
+        from accounts.models import CandidateProfile
+        from jobs.models import Job
+        from matching.services import _lexical_embedding, job_text
+
+        user = get_user_model().objects.create_user(
+            username="job-matcher", password="N0t-common-passphrase!"
+        )
+        CandidateProfile.objects.create(user=user, headline="Python developer", skills=["Python"])
+        jobs = [
+            Job.objects.create(title=f"Role {index}", company="Example", description="Build software")
+            for index in range(13)
+        ]
+        target = jobs[-1]
+        target.required_skills = ["Python", "Django"]
+        target.embedding = _lexical_embedding(job_text(target))
+        target.save()
+        self.client.force_authenticate(user=user)
+
+        with patch(
+            "matching.services.embed_text_with_mode",
+            side_effect=lambda text: (_lexical_embedding(text), "test"),
+        ):
+            response = self.client.get(f"/api/matching/jobs/{target.id}/match/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["job"]["id"], target.id)
+        self.assertEqual(response.data["matched_skills"], ["Python"])
+        self.assertEqual(response.data["missing_skills"], ["Django"])
+        self.assertGreater(response.data["score"], 0)
