@@ -1,27 +1,20 @@
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, CheckCircle2, KeyRound, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Mail, Target } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import api, { getErrorMessage } from "../services/api";
 
-function AuthLayout({ title, subtitle, children }) {
+function AuthLayout({ children }) {
   return (
-    <main className="auth-page">
-      <section className="auth-panel">
-        <Link to="/" className="brand"><span className="brand-mark">C</span><span>CareerMatch<span className="brand-ai"> AI</span></span></Link>
-        <div className="auth-form-wrap">{children}</div>
-          <p className="auth-foot">© {new Date().getFullYear()} CareerMatch AI. Built for your next chapter.</p>
-      </section>
-      <aside className="auth-aside">
-        <div className="auth-aside-content">
-          <div className="aside-icon"><BriefcaseBusiness size={22} /></div>
-          <p className="eyebrow light">YOUR CAREER, IN FOCUS</p>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-          <div className="aside-check"><CheckCircle2 size={17} /> Match your strengths to meaningful roles</div>
-          <div className="aside-check"><CheckCircle2 size={17} /> Get clear, practical next steps</div>
-        </div>
-        <div className="aside-shape" />
-      </aside>
+    <main className="auth-page auth-page-premium">
+      <div className="auth-shell">
+        <header className="auth-public-nav">
+          <Link to="/" className="auth-brand"><span className="auth-brand-mark"><Target size={19} /></span><span>CareerMatch <b>AI</b></span></Link>
+          <nav aria-label="Public navigation"><Link to="/">Home</Link><a href="/#features">Features</a><a href="/#how-it-works">How It Works</a><a href="/#resume-analysis">Resume Analysis</a><a href="/#about">About</a></nav>
+          <div className="auth-public-actions"><Link to="/login">Login</Link><Link to="/register" className="landing-primary-button">Get Started <ArrowRight size={14} /></Link></div>
+        </header>
+        <section className="auth-card">{children}</section>
+        <p className="auth-foot">© {new Date().getFullYear()} CareerMatch AI</p>
+      </div>
     </main>
   );
 }
@@ -31,6 +24,7 @@ export function LoginPage({ onLogin }) {
   const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const submit = async (event) => {
     event.preventDefault();
     setError("");
@@ -53,7 +47,7 @@ export function LoginPage({ onLogin }) {
       <p className="eyebrow">WELCOME BACK</p><h2>Sign in to your account</h2><p className="muted">Pick up where your career journey left off.</p>
       <form className="form-stack" onSubmit={submit}>
         <label>Username<input autoComplete="username" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="Your username" /></label>
-        <label>Password<input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Enter your password" /></label>
+        <label>Password<div className="auth-password-field"><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Enter your password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
         {error && <div className="alert error">{error}</div>}
         <button className="button primary full" disabled={loading}>{loading ? "Signing in..." : "Sign in"} <ArrowRight size={17} /></button>
       </form>
@@ -71,6 +65,7 @@ export function RegisterPage({ onLogin }) {
   const [form, setForm] = useState({ username: "", email: "", password: "", first_name: "", last_name: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const submit = async (event) => {
     event.preventDefault();
     setError("");
@@ -99,7 +94,7 @@ export function RegisterPage({ onLogin }) {
         </div>
         <label>Username<input autoComplete="username" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
         <label>Email<input type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label>Password<input type="password" autoComplete="new-password" minLength="8" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /><small>Use at least 8 characters.</small></label>
+        <label>Password<div className="auth-password-field"><input type={showPassword ? "text" : "password"} autoComplete="new-password" minLength="8" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div><small>Use at least 8 characters.</small></label>
         {error && <div className="alert error">{error}</div>}
         <button className="button primary full" disabled={loading}>{loading ? "Creating account..." : "Create account"} <ArrowRight size={17} /></button>
       </form>
@@ -164,19 +159,22 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
-  const [searchParams] = [new URLSearchParams(window.location.search)];
+  const searchParams = new URLSearchParams(window.location.search);
+  const [uid, setUid] = useState(searchParams.get("uid") || "");
   const [token, setToken] = useState(searchParams.get("token") || "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
     if (password !== confirm) { setError("Passwords do not match."); return; }
     setError(""); setLoading(true);
     try {
-      await api.post("/accounts/password-reset/confirm/", { token, password });
+      await api.post("/accounts/password-reset/confirm/", { uid, token, password });
       navigate("/login?reset=1");
     } catch (e) {
       setError(getErrorMessage(e));
@@ -191,13 +189,16 @@ export function ResetPasswordPage() {
       <p className="eyebrow">RESET PASSWORD</p>
       <h2>Set a new password</h2>
       <form className="form-stack" onSubmit={submit}>
+        {!searchParams.get("uid") && (
+          <label>Reset link ID<input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="Paste the reset link ID" /></label>
+        )}
         {!searchParams.get("token") && (
           <label><KeyRound size={15} /> Reset token<input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Paste your reset token" /></label>
         )}
-        <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" /></label>
-        <label>Confirm password<input type="password" autoComplete="new-password" minLength="8" required value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Same password again" /></label>
+        <label>New password<div className="auth-password-field"><input type={showPassword ? "text" : "password"} autoComplete="new-password" minLength="8" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
+        <label>Confirm password<div className="auth-password-field"><input type={showConfirm ? "text" : "password"} autoComplete="new-password" minLength="8" required value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Same password again" /><button type="button" aria-label={showConfirm ? "Hide password" : "Show password"} onClick={() => setShowConfirm((visible) => !visible)}>{showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
         {error && <div className="alert error">{error}</div>}
-        <button className="button primary full" disabled={loading || !token}>{loading ? "Resetting..." : "Reset password"} <ArrowRight size={17} /></button>
+        <button className="button primary full" disabled={loading || !uid || !token}>{loading ? "Resetting..." : "Reset password"} <ArrowRight size={17} /></button>
       </form>
     </AuthLayout>
   );

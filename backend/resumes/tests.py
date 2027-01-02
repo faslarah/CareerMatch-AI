@@ -1,5 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -18,6 +19,21 @@ class ResumeAnalysisTests(SimpleTestCase):
 
         with self.assertRaises(ValidationError):
             analyze_pdf(SimpleUploadedFile("resume.pdf", b"not a pdf"))
+
+    @patch("resumes.services.PdfReader")
+    def test_skill_extraction_uses_word_boundaries(self, pdf_reader):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        page = Mock()
+        page.extract_text.return_value = "Experience shows good Python and C++ skills."
+        pdf_reader.return_value.pages = [page]
+
+        _, skills, _, _ = analyze_pdf(SimpleUploadedFile("resume.pdf", b"%PDF-1.4 test"))
+
+        self.assertIn("python", skills)
+        self.assertIn("c++", skills)
+        self.assertNotIn("c", skills)
+        self.assertNotIn("go", skills)
 
 
 class ResumeDeletionTests(APITestCase):

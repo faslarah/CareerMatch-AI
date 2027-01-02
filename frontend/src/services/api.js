@@ -2,8 +2,16 @@ import axios from "axios";
 
 let refreshRequest;
 
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+const localApiUrl = typeof window !== "undefined" && window.location.hostname === "localhost"
+  ? "http://127.0.0.1:8000/api"
+  : typeof window !== "undefined"
+    ? `http://${window.location.hostname}:8000/api`
+    : "http://127.0.0.1:8000/api";
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
+  baseURL: configuredApiUrl || localApiUrl,
+  timeout: 15000,
 });
 
 api.interceptors.request.use((config) => {
@@ -44,6 +52,12 @@ api.interceptors.response.use(
 );
 
 export function getErrorMessage(error) {
+  if (!error?.response && (error?.code === "ERR_NETWORK" || error?.message === "Network Error")) {
+    return "Cannot reach the server. Make sure the backend is running on port 8000 and try again.";
+  }
+  if (error?.code === "ECONNABORTED") {
+    return "The server took too long to respond. Please try again.";
+  }
   const data = error?.response?.data;
   if (typeof data?.detail === "string") return data.detail;
   if (typeof data?.file === "string") return data.file;

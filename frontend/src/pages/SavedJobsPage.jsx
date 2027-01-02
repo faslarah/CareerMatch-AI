@@ -42,7 +42,7 @@ export default function SavedJobsPage() {
         <div className="job-list">
           {jobs.map((job) => (
             <div key={job.id} className="saved-job-row">
-              <JobCard item={{ job }} />
+              <JobCard item={{ job }} showSave={false} />
               <button
                 className="button outline unsave-btn"
                 title="Remove from saved"

@@ -63,7 +63,7 @@ def analyze_pdf(uploaded_file):
     normalized = text.lower()
     skills = sorted(
         skill for skill in SKILLS
-        if re.search(r"(?<![\\w.+#])" + re.escape(skill) + r"(?![\\w.+#])", normalized)
+        if re.search(r"(?<![\w.+#])" + re.escape(skill) + r"(?![\w.+#])", normalized)
     )
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     education = [
